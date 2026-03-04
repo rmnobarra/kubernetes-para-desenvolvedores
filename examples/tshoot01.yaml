@@ -1,0 +1,14 @@
+# Crie um nginx com comando inválido (substitui o entrypoint)
+kubectl apply -f - <<EOF
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-crash
+  labels:
+    app: nginx
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.28-alpine
+    command: ["sh", "-c", "echo 'nginx iniciando...' && sleep 2 && exit 1"]
+EOF

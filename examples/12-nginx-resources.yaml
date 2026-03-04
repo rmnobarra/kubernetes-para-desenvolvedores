@@ -1,0 +1,91 @@
+# Exemplo completo: Namespace com ResourceQuota + LimitRange + Deployment com QoS
+# Aplicar na ordem: kubectl apply -f examples/12-nginx-resources.yaml
+---
+# 1. Namespace isolado para este exemplo
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nginx-resources
+
+---
+# 2. ResourceQuota — teto total de recursos do namespace
+# Impede que o namespace consuma mais do que o acordado no cluster
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: quota-nginx
+  namespace: nginx-resources
+spec:
+  hard:
+    # Soma de todos os requests dos pods no namespace
+    requests.cpu: "300m"     # até 3 pods × 100m cada
+    requests.memory: "192Mi" # até 3 pods × 64Mi cada
+
+    # Soma de todos os limits dos pods no namespace
+    limits.cpu: "600m"
+    limits.memory: "384Mi"
+
+    # Limite de objetos Kubernetes
+    pods: "10"                      # Máximo de 10 pods no namespace
+    count/deployments.apps: "5"     # Máximo de 5 deployments no namespace
+
+---
+# 3. LimitRange — valores padrão e faixas permitidas por container
+# Protege contra pods sem resources (BestEffort acidental)
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: limites-nginx
+  namespace: nginx-resources
+spec:
+  limits:
+    - type: Container
+      # Aplicados automaticamente se o pod não declarar resources
+      default:
+        cpu: "100m"
+        memory: "64Mi"
+      defaultRequest:
+        cpu: "50m"
+        memory: "32Mi"
+      # Faixas permitidas — manifesto rejeitado se sair da faixa
+      min:
+        cpu: "25m"
+        memory: "16Mi"
+      max:
+        cpu: "500m"
+        memory: "256Mi"
+
+---
+# 4. Deployment nginx-alpine com resources explícitos
+# requests < limits → QoS: Burstable (padrão recomendado para produção)
+# requests == limits → QoS: Guaranteed (use em workloads críticos/latência-sensitivos)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-alpine
+  namespace: nginx-resources
+  annotations:
+    # QoS resultante: Burstable (requests.cpu 50m < limits.cpu 100m)
+    kubernetes.io/qos-class: Burstable
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nginx-alpine
+  template:
+    metadata:
+      labels:
+        app: nginx-alpine
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.28-alpine
+          resources:
+            requests:
+              cpu: "50m"      # Scheduler reserva 0.05 core por pod
+              memory: "32Mi"  # Scheduler reserva 32Mi por pod
+            limits:
+              cpu: "100m"     # Throttled se ultrapassar (nunca OOMKill por CPU)
+              memory: "64Mi"  # OOMKilled se ultrapassar
+          # 2 réplicas × requests: 100m CPU e 64Mi memória consumidos da Quota
+          # 2 réplicas × limits:   200m CPU e 128Mi memória como teto da Quota

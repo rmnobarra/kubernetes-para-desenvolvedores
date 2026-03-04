@@ -1,0 +1,57 @@
+# nginx-com-probes.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-alpine
+  labels:
+    app: nginx
+    version: alpine
+  annotations:
+    kubernetes.io/change-cause: "adiciona health checks — liveness + readiness"
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: nginx
+      version: alpine
+  template:
+    metadata:
+      labels:
+        app: nginx
+        version: alpine
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.28-alpine
+        ports:
+        - containerPort: 80
+          protocol: TCP
+        # READINESS PROBE
+        # Determina se o container está pronto para receber tráfego
+        # Se falhar, o Pod é removido dos endpoints do Service (não recebe requisições)
+        readinessProbe:
+          httpGet:
+            path: /         # Endpoint HTTP a ser verificado (nginx serve / por padrão → probe OK)
+            port: 80         # Porta onde o health check será executado
+          initialDelaySeconds: 5   # Tempo de espera após o container iniciar antes da primeira verificação
+          periodSeconds: 5         # Intervalo entre cada verificação (a cada 5 segundos)
+          failureThreshold: 3      # Número de falhas consecutivas antes de marcar como "not ready"
+          successThreshold: 1      # Número de sucessos consecutivos necessários para marcar como "ready"
+          # timeoutSeconds: 1      # (padrão: 1s) Tempo máximo de espera pela resposta do probe
+        
+        # LIVENESS PROBE
+        # Determina se o container está "vivo" e funcionando corretamente
+        # Se falhar, o Kubernetes reinicia o container automaticamente
+        livenessProbe:
+          exec:
+            command: ["/bin/sh", "-c", "exit 1"]  # Comando a ser executado dentro do container
+          initialDelaySeconds: 10  # Tempo de espera após o container iniciar (maior que readiness para evitar restart prematuro)
+          periodSeconds: 10        # Intervalo entre cada verificação (a cada 10 segundos)
+          failureThreshold: 3      # Número de falhas consecutivas antes de reiniciar o container
+          # successThreshold: 1    # (padrão: 1) Sempre 1 para liveness (não pode ser alterado)
+          # timeoutSeconds: 1      # (padrão: 1s) Tempo máximo de espera pela resposta do probe

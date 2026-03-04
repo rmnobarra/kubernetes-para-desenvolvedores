@@ -1,0 +1,32 @@
+# configmap-envvars.yaml — para configs de aplicação (não arquivos)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-env-config
+data:
+  LOG_LEVEL: "info"
+  ENVIRONMENT: "production"
+  APP_PORT: "80"
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-com-envvars
+spec:
+  containers:
+    - name: nginx
+      image: nginx:1.28-alpine
+
+      # Opção 1: variável específica
+      env:
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: app-env-config
+              key: LOG_LEVEL
+
+      # Opção 2: importar TODAS as chaves (cuidado com conflitos de nome!)
+      envFrom:
+        - configMapRef:
+            name: app-env-config
+          prefix: "APP_"  # → APP_LOG_LEVEL, APP_ENVIRONMENT, APP_APP_PORT

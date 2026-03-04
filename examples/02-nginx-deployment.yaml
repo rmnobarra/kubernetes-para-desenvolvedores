@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-alpine
+  labels:
+    app: nginx
+    version: alpine
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx
+      version: alpine
+  template:
+    metadata:
+      labels:
+        app: nginx
+        version: alpine
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.28-alpine
+        ports:
+        - containerPort: 80
+          protocol: TCP

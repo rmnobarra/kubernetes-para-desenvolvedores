@@ -1,0 +1,20 @@
+# nginx-sem-config.yaml
+# Exemplo de CreateContainerConfigError — ConfigMap não existe
+# Usado na Aula 12 (Troubleshooting)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-sem-config
+  labels:
+    app: nginx
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.28-alpine
+    env:
+    - name: NGINX_CONFIG_VALUE
+      valueFrom:
+        configMapKeyRef:
+          name: nginx-config-que-nao-existe   # ConfigMap não existe!
+          key: NGINX_CONFIG_VALUE             # key dentro do ConfigMap
+          optional: false   # false = falha se não encontrar

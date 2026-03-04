@@ -1,0 +1,11 @@
+# kind-config.yaml
+# Configuração do cluster kind com mapeamento de porta
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+- role: control-plane
+  extraPortMappings:
+  - containerPort: 30080    # Porta do NodePort no cluster Kubernetes
+    hostPort: 30080         # Porta exposta no host local (localhost:30080)
+    protocol: TCP
+    # listenAddress: "0.0.0.0"  # (opcional) Permite acesso externo além de localhost
