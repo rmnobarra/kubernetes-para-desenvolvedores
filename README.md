@@ -1,4 +1,4 @@
-# Curso: Kubernetes na Prática
+# Curso: Kubernetes para desenvolvedores
 
 ---
 
@@ -8,7 +8,7 @@
 
 | Item | Detalhe |
 |------|---------|
-| **Nome** | Kubernetes na Prática |
+| **Nome** | Kubernetes para desenvolvedores |
 | **Nível** | Intermediário (pressupõe conhecimento básico de containers/Docker) |
 | **Formato** | Videoaulas gravadas + exercícios práticos |
 | **Duração estimada** | ~15 horas (15 aulas de ~60 min) |
